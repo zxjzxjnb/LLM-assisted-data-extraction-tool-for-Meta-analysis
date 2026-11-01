@@ -35,4 +35,4 @@ jobs:
         run: python -m pytest
 
       - name: Run lint
-        run: ruff check src app tests scripts
+        run: python -m ruff check src app tests scripts
