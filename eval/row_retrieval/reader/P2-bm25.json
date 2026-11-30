@@ -1,0 +1,79 @@
+{
+  "request_sha256": "df26d94ea8701c58c786dc7208536b383f2e0c23c604d774ccdaa61ff0474e19",
+  "response_id": "2584ecd9-215f-42a7-8958-13a7f3c63977",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 1001,
+    "prompt_tokens": 2802,
+    "total_tokens": 3803,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 963,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 2802
+  },
+  "content": "{\"Q1\":\"E5\",\"Q2\":\"E9\",\"Q3\":\"E4\",\"Q4\":\"E6\",\"Q5\":\"E6\",\"Q6\":\"E1\"}",
+  "scores": [
+    {
+      "panel": "fixed",
+      "id": "A",
+      "answer": "E5",
+      "block": "p4.b9",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "B",
+      "answer": "E9",
+      "block": "p5.b3",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "C",
+      "answer": "E4",
+      "block": "p3.b2",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "C fraction 6 POC mg⋅kg−1",
+      "answer": "E6",
+      "block": "p4.b9",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "C fraction 7 MAOC mg⋅kg−1",
+      "answer": "E6",
+      "block": "p4.b9",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "paraphrase",
+      "id": "S",
+      "answer": "E1",
+      "block": "p3.b2",
+      "row": "",
+      "valid": true,
+      "correct": true
+    }
+  ]
+}

@@ -128,6 +128,50 @@ def test_auto_mode_retries_json_object_when_schema_is_rejected():
     assert out.response_mode == "json_object"
 
 
+def test_compatible_locator_normalizes_common_provider_aliases():
+    from metaextract.locate import _parse_json_response
+
+    parsed = _parse_json_response(
+        '{"screening":{"decision":"include","reason":"relevant"},'
+        '"moderators":[{"moderator":"Years","value":"2020","block_id":"p1.b1"}]}'
+    )
+    assert parsed.include is True
+    assert parsed.reason == "relevant"
+    assert parsed.moderators[0].field == "Years"
+
+
+def test_compatible_locator_normalizes_screen_alias():
+    from metaextract.locate import _parse_json_response
+
+    parsed = _parse_json_response(
+        '{"screen":{"include":true,"reason":"relevant",'
+        '"target_variables_present":["N2O emission"]}}'
+    )
+    assert parsed.include is True
+    assert parsed.target_variables_present == ["N2O emission"]
+
+
+def test_compatible_locator_normalizes_deepseek_target_variable_shape():
+    from metaextract.locate import _parse_json_response
+
+    parsed = _parse_json_response(
+        '{"include":true,"target_variables":[{"variable_name":"N2O emission",'
+        '"block_id":"p1.b1"}],"moderators":[{"name":"Years",'
+        '"value":"2020","block_id":"p1.b1"}]}'
+    )
+    assert parsed.regions[0].variable_name == "N2O emission"
+    assert parsed.regions[0].block_id == "p1.b1"
+    assert parsed.target_variables_present == ["N2O emission"]
+    assert parsed.moderators[0].field == "Years"
+
+
+def test_compatible_locator_normalizes_top_level_decision():
+    from metaextract.locate import _parse_json_response
+
+    parsed = _parse_json_response('{"decision":"include"}')
+    assert parsed.include is True
+
+
 def test_profile_cycles_are_rejected():
     config = ModelProfileConfig(
         active_profile="a",
@@ -170,3 +214,64 @@ def test_prepare_profile_fallback_is_opt_in_and_records_reason():
     assert "rate limited" in out.fallback_reasons[0]
     assert "rate limited" in out.fallback_reason
 
+
+
+def _reduced_context_call(result, *, text="N2O emission table", full_ratio=1.0):
+    doc = _doc()
+    doc.blocks[0].text = text
+    doc.blocks.append(doc.blocks[0].model_copy(update={"block_id": "p1.b2", "text": "Appendix bibliography"}))
+    fake = _Completions(result.model_dump_json())
+    client = SimpleNamespace(chat=SimpleNamespace(completions=fake))
+    profile = ModelProfile(transport="openai_compatible", model="demo", response_mode="json_object")
+    out = locate(doc, spec=_spec(), profile=profile, client=client, context_mode="bm25", top_k=1, full_ratio=full_ratio)
+    return out, [req["messages"][1]["content"] for req in fake.calls]
+
+
+def test_bm25_success_sends_only_selected_blocks():
+    raw = LocatorResponse(include=True, regions=[{"block_id": "p1.b1", "variable_name": "N2O emission"}])
+    out, prompts = _reduced_context_call(raw)
+    assert len(prompts) == 1 and "[p1.b2]" not in prompts[0]
+    assert out.regions[0].citation.block_id == "p1.b1"
+    assert out.context_mode == "bm25" and out.context_fallback_reason is None
+    assert [(c.context, c.block_count) for c in out.locate_calls] == [("bm25", 1)]
+
+
+@pytest.mark.parametrize("raw", [
+    LocatorResponse(include=False),
+    LocatorResponse(include=True, regions=[{"block_id":"p1.b2", "variable_name":"N2O emission"}]),
+    LocatorResponse(include=True, regions=[{"block_id":"p1.b1", "variable_name":"N2O emission", "ambiguous":True}]),
+])
+def test_reduced_context_rechecks_exclusions_hidden_ids_and_ambiguous_results(raw):
+    out, prompts = _reduced_context_call(raw)
+    assert len(prompts) == 2 and "[p1.b2]" not in prompts[0] and "[p1.b2]" in prompts[1]
+    assert out.context_fallback_reason
+    assert [c.context for c in out.locate_calls] == ["bm25", "full"]
+    assert out.locate_calls[0].prompt_hash != out.locate_calls[1].prompt_hash
+    assert not out.fallback_used  # Provider fallback is independent.
+
+
+def test_no_lexical_match_calls_full_only():
+    out, prompts = _reduced_context_call(LocatorResponse(include=False), text="References cited")
+    assert out.context_fallback_reason == "no lexical candidates"
+    assert len(prompts) == 1 and "[p1.b2]" in prompts[0]
+    assert [c.context for c in out.locate_calls] == ["full"]
+
+
+def test_near_full_estimate_bypasses_reduced_request_and_preserves_full_result():
+    raw = LocatorResponse(include=True, regions=[{"block_id": "p1.b2", "variable_name": "N2O emission"}])
+    out, prompts = _reduced_context_call(raw, full_ratio=0.8)
+    assert out.direct_full_reason == "estimated request length reached threshold"
+    assert out.estimated_request_ratio >= 0.8
+    assert (out.candidate_block_count, out.document_block_count) == (1, 2)
+    assert len(prompts) == 1 and "[p1.b2]" in prompts[0]
+    assert out.regions[0].citation.block_id == "p1.b2"
+    assert out.context_fallback_reason is None and out.reduced_review is None
+
+
+def test_block_threshold_is_inclusive_and_retry_keeps_stage_one():
+    raw = LocatorResponse(include=False)
+    direct, _ = _reduced_context_call(raw, full_ratio=0.5)
+    assert direct.direct_full_reason == "candidate block count reached threshold"
+    retry, _ = _reduced_context_call(raw, full_ratio=1)
+    assert retry.direct_full_reason is None and not retry.reduced_review.screening.include
+    assert [c.context for c in retry.locate_calls] == ["bm25", "full"]

@@ -25,7 +25,7 @@ from .sourcedoc import SourceDoc
 # defaults, so 0 stays supported. The day a schema change stops old caches from
 # loading, bump BOTH constants together — every stale cache then gets one clear
 # "re-run prepare_paper" message instead of a raw pydantic error.
-CACHE_SCHEMA_VERSION = 1
+CACHE_SCHEMA_VERSION = 2
 MIN_SUPPORTED_CACHE_VERSION = 0
 
 

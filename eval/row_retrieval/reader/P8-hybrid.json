@@ -1,0 +1,79 @@
+{
+  "request_sha256": "f5c6ef54247ada487713ac6b21b7de3c7868f04281780aa903210a376fda4ca6",
+  "response_id": "b2d34d42-417c-4414-ad35-fb2a3acb637a",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 626,
+    "prompt_tokens": 3633,
+    "total_tokens": 4259,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 588,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 3633
+  },
+  "content": "{\"Q1\":\"E2\",\"Q2\":\"E5\",\"Q3\":\"E4\",\"Q4\":\"E8\",\"Q5\":\"E8\",\"Q6\":\"E1\"}",
+  "scores": [
+    {
+      "panel": "fixed",
+      "id": "A",
+      "answer": "E2",
+      "block": "p4.b13",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "B",
+      "answer": "E5",
+      "block": "p5.b8",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "C",
+      "answer": "E4",
+      "block": "p2.b10",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "BD",
+      "answer": "E8",
+      "block": "p4.b17",
+      "row": "",
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "anchors",
+      "id": "cbhI gene abundance 10^6 copies g-1 dry soil",
+      "answer": "E8",
+      "block": "p5.b2",
+      "row": "",
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "paraphrase",
+      "id": "S",
+      "answer": "E1",
+      "block": "p2.b10",
+      "row": "",
+      "valid": true,
+      "correct": true
+    }
+  ]
+}

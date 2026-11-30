@@ -1,0 +1,88 @@
+{
+  "request_sha256": "c381db4117f7703567dbb29bf26e117b2affaad7069901b541961d1020258cb8",
+  "response_id": "83782dd1-2777-4724-a3c8-1fa9380221f4",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 605,
+    "prompt_tokens": 3877,
+    "total_tokens": 4482,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 562,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 3877
+  },
+  "content": "{\"Q1\":\"E7\",\"Q2\":\"E2\",\"Q3\":\"E2\",\"Q4\":\"E1\",\"Q5\":null,\"Q6\":\"E6\",\"Q7\":\"E3\"}",
+  "scores": [
+    {
+      "panel": "fixed",
+      "id": "A",
+      "answer": "E7",
+      "block": "p5.b1",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "B",
+      "answer": "E2",
+      "block": "p5.b5",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "C",
+      "answer": "E2",
+      "block": "p2.b7",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "Clay",
+      "answer": "E1",
+      "block": "p3.b8",
+      "row": "Clay/(%",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "BD",
+      "answer": null,
+      "block": null,
+      "row": null,
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "known",
+      "id": "SWC",
+      "answer": "E6",
+      "block": "p3.b8",
+      "row": "SWC / %",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "paraphrase",
+      "id": "S",
+      "answer": "E3",
+      "block": "p2.b7",
+      "row": "",
+      "valid": true,
+      "correct": true
+    }
+  ]
+}

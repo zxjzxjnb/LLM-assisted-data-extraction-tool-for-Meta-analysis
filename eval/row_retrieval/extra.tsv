@@ -1,0 +1,13 @@
+paper	panel	id	query	gold	row
+P5	known	SWC	Soil Moisture content soil water content SWC	p3.b8	SWC / %
+P10	known	Climate	Climate	p2.b6	
+P1	paraphrase	S	How deep did they dig and how many spots did they visit within each plot?	p3.b2	
+P2	paraphrase	S	How did the team choose the spots whose earth went into a single mixed sample?	p3.b2	
+P5	paraphrase	S	How old were the trees in each group and how many locations represented each age?	p2.b7	
+P6	paraphrase	S	Who supplied the weather records for the places where the team collected soil?	p3.b2	
+P7	paraphrase	S	How warm and wet is the study area in a typical year?	p3.b3	
+P8	paraphrase	S	How hot was the oven and how much water went into the acidity test?	p2.b10	
+P9	paraphrase	S	What size was the metal cylinder that took intact pieces of ground?	p3.b3	
+P10	paraphrase	S	How far inside the vegetation did they work, and why avoid the edge?	p4.b5	
+P11	paraphrase	S	When did the team go out to collect the earth used in this study?	p3.b14	
+P12	paraphrase	S	How many separate patches did they survey at each stage, and how big was each patch?	p4.b4	

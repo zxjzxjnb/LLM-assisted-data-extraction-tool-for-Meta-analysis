@@ -1,0 +1,37 @@
+paper	id	target	query	gold
+P1	A	caption	Find the table caption comparing soil physicochemical measurements and enzyme activity across land uses.	p4.b11
+P1	B	caption	Find the figure caption comparing soil carbohydrate-active gene families including glycoside hydrolases and transferases.	p7.b4
+P1	C	method	Which sampling protocol passage specifies both the topsoil depth and number of points sampled per plot?	p3.b2
+P2	A	caption	Find the figure caption displaying POC and mineral-associated carbon across cropping systems.	p4.b9
+P2	B	caption	Find the figure caption for microbial biomass by phospholipid fatty acid group under the cropping treatments.	p5.b3
+P2	C	method	Where do the methods specify the number of subsamples and the field sampling pattern used to form a composite?	p3.b2
+P3	A	negative	Find the table caption comparing soil bulk density across afforestation treatments.	-
+P3	B	negative	Find the figure caption comparing particulate and mineral-associated organic carbon across land uses.	-
+P3	C	negative	Which methods passage describes pooling soil cores by forest restoration stage for soil carbon analysis?	-
+P4	A	negative	Find the table caption comparing soil bulk density across afforestation treatments.	-
+P4	B	negative	Find the figure caption comparing particulate and mineral-associated organic carbon across land uses.	-
+P4	C	negative	Which methods passage describes pooling soil cores by forest restoration stage for soil carbon analysis?	-
+P5	A	caption	Find the figure caption reporting how soil carbon pools changed following tree planting.	p5.b1
+P5	B	caption	Find the figure caption comparing within-sample bacterial and fungal diversity following afforestation.	p5.b5
+P5	C	method	Where do the methods give the ages of the planted stands and the number of replicate sites chosen per age?	p2.b7
+P6	A	caption	Find the figure caption mapping organic carbon, necromass and glomalin across Yunnan and their woodland to cropland ratios.	p3.b7
+P6	B	caption	Find the figure caption comparing average microbial residue and glomalin pools and their shares of SOC between land uses.	p4.b11
+P6	C	method	Which methods block names the data source used to obtain precipitation and temperature at the sampling sites?	p3.b2
+P7	A	caption	Find the table caption comparing soil properties of native broadleaf forest and bamboo plantation.	p6.b1
+P7	B	caption	Find the figure caption comparing dissolved, readily oxidizable and microbial biomass carbon after bamboo conversion.	p6.b10
+P7	C	method	Which site description specifies both mean annual rainfall and temperature in Anji?	p3.b3
+P8	A	caption	Find the table caption comparing surface soil properties of natural forest and intensively managed tea plantation.	p4.b13
+P8	B	caption	Find the figure caption for dissolved and readily oxidizable carbon after conversion to tea.	p5.b8
+P8	C	method	Which laboratory methods passage gives both the drying temperature for soil moisture and the dilution used for pH?	p2.b10
+P9	A	caption	Find the table caption comparing bulk density and total soil carbon and nitrogen over stand age and depth.	p4.b8
+P9	B	caption	Find the figure caption for dissolved organic matter concentrations by depth after shrub and tree establishment.	p6.b4
+P9	C	method	Where is the cutting ring size for the undisturbed soil cores used to estimate bulk density reported?	p3.b3
+P10	A	caption	Find the table caption for concentrations of total, labile and recalcitrant carbon and nitrogen by restoration stage.	p8.b9
+P10	B	caption	Find the table caption for stable isotope signatures of the different organic carbon and nitrogen pools by restoration stage.	p10.b4
+P10	C	method	Where do the methods specify the plot setback from the vegetation boundary and explain its purpose?	p4.b5
+P11	A	caption	Find the table caption comparing labile topsoil carbon across the four land uses.	p4.b43
+P11	B	caption	Find the table caption for relative intensities of carbon functional groups and decomposition indices from nuclear magnetic resonance.	p4.b50
+P11	C	method	Which methods block gives the month and year when soil was sampled for these experiments?	p3.b14
+P12	A	caption	Find the table caption comparing concentrations of organic carbon and total nitrogen in organic matter fractions across revegetation stages.	p6.b10
+P12	B	caption	Find the figure caption comparing stocks of organic carbon and nitrogen in the soil fractions across revegetation stages.	p7.b133
+P12	C	method	Where do the methods give the number of replicate plots per revegetation stage and their different dimensions?	p4.b4

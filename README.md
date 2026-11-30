@@ -442,3 +442,13 @@ faster, more inspectable, and easier to audit.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Paper-local retrieval for paper preparation
+
+Run `python scripts/prepare_paper.py P5 --context bm25` for keyword retrieval, or use `--context hybrid` to combine BM25 with local English sentence embeddings. The default is `full`. Use `--output-root PATH` to keep experimental caches under a separate `PATH/data/cache`.
+
+The locator detects contiguous table captions, single-line headers and aligned data rows from PDF word positions. A recognized row carries the printed column order, units, caption and original block ID. Other blocks retain the 320-character preview. Each metric (including aliases), moderator and applicable replicate-count query retrieves up to `--top-k 10` passages. The model sees the union in source order. Multiple rows from one table block share a citation to that block.
+
+Hybrid mode uses equal-weight reciprocal rank fusion (constant 60). The bundled encoder runs locally with Swift and Apple's revision 1 English sentence embedding on macOS. On another platform, pass `--embedding-executable PATH` to a compatible local encoder. It takes a JSON array of strings on stdin and writes one equal-length numeric JSON vector per line, in input order.
+
+If no candidates are available, or if selected blocks or estimated request length reach `--full-ratio` (default 0.8), the locator submits all block previews directly. An exclusion, ambiguous-only result, unresolved citation, or declared target without a region triggers a full-context recheck. The cache records the routing decision and provider-reported usage. For the paired experiment and the P5 source row, see [the 12-paper retrieval evaluation](eval/row_retrieval/README.md).

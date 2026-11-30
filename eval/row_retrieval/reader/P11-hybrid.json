@@ -1,0 +1,79 @@
+{
+  "request_sha256": "93684f21eb85e33c3ae8a0a8354fc2bb0071ea5b86869aa1afceef28317589ff",
+  "response_id": "2c108533-fa4c-481d-9a1f-9391f3e392aa",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 1822,
+    "prompt_tokens": 2056,
+    "total_tokens": 3878,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1787,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 2056
+  },
+  "content": "{\"Q1\":\"E7\",\"Q2\":\"E5\",\"Q3\":\"E3\",\"Q4\":null,\"Q5\":null,\"Q6\":null}",
+  "scores": [
+    {
+      "panel": "fixed",
+      "id": "A",
+      "answer": "E7",
+      "block": "p4.b43",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "B",
+      "answer": "E5",
+      "block": "p4.b50",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "C",
+      "answer": "E3",
+      "block": "p3.b14",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "C fraction 4 DOC OR WSOC",
+      "answer": null,
+      "block": null,
+      "row": null,
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "anchors",
+      "id": "Aromaticity",
+      "answer": null,
+      "block": null,
+      "row": null,
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "paraphrase",
+      "id": "S",
+      "answer": null,
+      "block": null,
+      "row": null,
+      "valid": true,
+      "correct": false
+    }
+  ]
+}

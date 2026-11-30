@@ -1,0 +1,88 @@
+{
+  "request_sha256": "351b8e4c284d746b72abd8c1a51e7bf03a2ff445c2ff7ab3fbd8bc9284e405f4",
+  "response_id": "1b00c5bf-c205-46b1-92a1-7f3ebbab29ae",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 849,
+    "prompt_tokens": 3788,
+    "total_tokens": 4637,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 805,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 3788
+  },
+  "content": "{\"Q1\":\"E8\",\"Q2\":\"E9\",\"Q3\":\"E4\",\"Q4\":\"E1\",\"Q5\":\"E1\",\"Q6\":\"E1\",\"Q7\":\"E3\"}",
+  "scores": [
+    {
+      "panel": "fixed",
+      "id": "A",
+      "answer": "E8",
+      "block": "p8.b9",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "B",
+      "answer": "E9",
+      "block": "p10.b4",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "C",
+      "answer": "E4",
+      "block": "p4.b5",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "LSOC",
+      "answer": "E1",
+      "block": "p5.b5",
+      "row": "",
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "anchors",
+      "id": "LSON",
+      "answer": "E1",
+      "block": "p5.b6",
+      "row": "",
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "known",
+      "id": "Climate",
+      "answer": "E1",
+      "block": "p1.b11",
+      "row": "",
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "paraphrase",
+      "id": "S",
+      "answer": "E3",
+      "block": "p4.b5",
+      "row": "",
+      "valid": true,
+      "correct": true
+    }
+  ]
+}

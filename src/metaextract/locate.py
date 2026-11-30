@@ -23,18 +23,18 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .families import DEFAULT_FAMILY, RESERVED_RECORD_KEYS, get_family
 from .model_profiles import ModelProfile
 from .records import Citation, ExtractedModerator, LocatedRegion, SampleSize, ScreeningResult
+from .retrieval import excerpts, paper_passages, rank_passages, snippet
 from .sourcedoc import SourceDoc
 
-# How much of each block's text the model sees. Enough to recognize a variable;
-# the model never needs to parse the grid (that is human/Tier-3 work).
-_BLOCK_TEXT_CHARS = 320
+LOCATE_SCHEMA_VERSION = 2
+DEFAULT_FULL_RATIO = 0.8
 
 
 class TargetVar(BaseModel):
@@ -112,6 +112,12 @@ class TaskSpec(BaseModel):
     # own record instead of jamming it into the group name. The pack declares the
     # field names; the human fills the value per record (locate never guesses them).
     record_covariates: list[str] = Field(default_factory=list)
+    # Stable row identity keys.  The cockpit uses these to keep repeated sites,
+    # outcomes, timepoints, and arms separate instead of silently collapsing them.
+    identity_fields: list[str] = Field(default_factory=list)
+    # Input quality and source-format policy are declarative task-pack settings;
+    # the locator can surface them in its cache without inventing extraction data.
+    source_policy: dict[str, bool] = Field(default_factory=dict)
 
     @field_validator("target_variables", mode="before")
     @classmethod
@@ -143,6 +149,22 @@ class TaskSpec(BaseModel):
         # that collides with a structural key, a family value field, or a moderator
         # would silently overwrite real data on export — reject it here instead.
         self.record_covariates = [c.strip() for c in self.record_covariates]
+        self.identity_fields = [f.strip() for f in self.identity_fields]
+        if any(not f for f in self.identity_fields):
+            raise ValueError("identity_fields entries must not be blank")
+        if len({f.casefold() for f in self.identity_fields}) != len(self.identity_fields):
+            raise ValueError("identity_fields must be unique")
+        allowed_policy = {
+            "allow_text",
+            "allow_table",
+            "allow_figure_digitization",
+            "require_ocr_review",
+        }
+        unknown_policy = set(self.source_policy) - allowed_policy
+        if unknown_policy:
+            raise ValueError(
+                "unknown source_policy key(s): " + ", ".join(sorted(unknown_policy))
+            )
         taken = (
             {k.casefold() for k in RESERVED_RECORD_KEYS}
             | {r.casefold() for r in family.roles}
@@ -184,6 +206,10 @@ class TaskSpec(BaseModel):
         # covariates does change the stamp (records gain columns — don't mix them).
         if not data.get("record_covariates"):
             data.pop("record_covariates", None)
+        if not data.get("identity_fields"):
+            data.pop("identity_fields", None)
+        if not data.get("source_policy"):
+            data.pop("source_policy", None)
         payload = json.dumps(data, sort_keys=True, ensure_ascii=False)
         return hashlib.sha1(payload.encode("utf-8")).hexdigest()[:10]
 
@@ -264,6 +290,25 @@ class LocatorResponse(BaseModel):
     sample_size: Optional[RawSampleSize] = None
 
 
+class LocateCall(BaseModel):
+    context: Literal["full", "bm25", "hybrid"]
+    block_count: int
+    prompt_hash: str
+    response_id: Optional[str] = None
+    response_model: Optional[str] = None
+    input_tokens: Optional[int] = None
+    output_tokens: Optional[int] = None
+
+
+class ReducedContextReview(BaseModel):
+    """Validated first-pass evidence retained when a later full pass replaces it."""
+    screening: ScreeningResult
+    regions: list[LocatedRegion]
+    moderators: list[ExtractedModerator]
+    sample_size: Optional[SampleSize]
+    problems: list[str]
+
+
 class LocateOutput(BaseModel):
     screening: ScreeningResult
     regions: list[LocatedRegion]
@@ -282,6 +327,8 @@ class LocateOutput(BaseModel):
     # cockpit renders one input per name and exports each as its own column.
     # Empty on caches written before covariates existed -> the form is unchanged.
     record_covariates: list[str] = Field(default_factory=list)
+    identity_fields: list[str] = Field(default_factory=list)
+    source_policy: dict[str, bool] = Field(default_factory=dict)
     # Stamp of the task pack that produced this output; the cockpit keys review
     # progress by it so changing target metrics doesn't mix records. None on
     # caches written before stamping existed.
@@ -299,19 +346,27 @@ class LocateOutput(BaseModel):
     fallback_used: bool = False
     fallback_reasons: list[str] = Field(default_factory=list)
     fallback_reason: Optional[str] = None
+    context_mode: Literal["full", "bm25", "hybrid"] = "full"
+    context_fallback_reason: Optional[str] = None
+    context_top_k: Optional[int] = None
+    context_full_ratio: Optional[float] = None
+    candidate_block_count: Optional[int] = None
+    document_block_count: Optional[int] = None
+    estimated_request_ratio: Optional[float] = None
+    direct_full_reason: Optional[str] = None
+    reduced_review: Optional[ReducedContextReview] = None
+    locate_calls: list[LocateCall] = Field(default_factory=list)
+    schema_version: int = LOCATE_SCHEMA_VERSION
 
 
-def build_payload(doc: SourceDoc) -> str:
+def build_payload(doc: SourceDoc, visible: dict[str, str] | None = None) -> str:
     """Serialize blocks into a compact, addressable listing for the model."""
     lines = [
         "Addressable blocks (choose block_id values from this list only):",
         "",
     ]
     for b in doc.blocks:
-        snippet = b.text[:_BLOCK_TEXT_CHARS].replace("\n", " ").strip()
-        if b.kind == "figure":
-            snippet = snippet or "(figure / image region)"
-        lines.append(f"[{b.block_id}] p{b.page} {b.kind}: {snippet}")
+        lines.append(f"[{b.block_id}] p{b.page} {b.kind}: {visible[b.block_id] if visible is not None else snippet(b)}")
     return "\n".join(lines)
 
 
@@ -351,6 +406,10 @@ def _system_instruction(spec: TaskSpec) -> str:
         + "\n  - ".join(tv.as_prompt_line() for tv in spec.target_variables)
         + "\n\nModerator variables to note (paper level only):\n  - "
         + "\n  - ".join(spec.moderators)
+        + "\n\nRecord identity fields (do not bind automatically):\n  - "
+        + "\n  - ".join(spec.identity_fields or family.identity_fields)
+        + "\n\nSource policy:\n  - "
+        + "\n  - ".join(f"{key}={value}" for key, value in spec.source_policy.items())
         + "\n\nYour job has two parts and STRICT limits:\n"
         "1. SCREEN: decide include/exclude, and list which target variables and "
         "moderators are present in the paper.\n"
@@ -484,7 +543,85 @@ def locate(
     client=None,
     profile: ModelProfile | dict[str, Any] | None = None,
     profile_name: str | None = None,
+    *,
+    context_mode: Literal["full", "bm25", "hybrid"] = "full",
+    embedding_executable: str | None = None,
+    top_k: int = 10,
+    full_ratio: float = DEFAULT_FULL_RATIO,
 ) -> LocateOutput:
+    """Screen and locate. A reduced context gets at most one full-context retry."""
+    if context_mode not in {"full", "bm25", "hybrid"} or top_k < 1:
+        raise ValueError("select full, bm25, or hybrid with a positive top_k")
+    calls: list[LocateCall] = []
+    def run(view, mode, visible=None):
+        return _locate_once(view, spec, model, client, profile, profile_name, mode, calls, visible)
+
+    if not 0 < full_ratio <= 1:
+        raise ValueError("full_ratio must be in (0, 1]")
+    passages = paper_passages(doc.blocks)
+    all_visible = excerpts(passages)
+    if context_mode == "full":
+        return run(doc, "full", all_visible)
+
+    queries = [" ".join([v.name, *v.aliases]) for v in spec.target_variables]
+    queries.extend(spec.moderators)
+    if get_family(spec.analysis_family).has_sample_size:
+        queries.append("replicate replicates replicated triplicate duplicate n")
+    orders = rank_passages(passages, queries, mode=context_mode, encoder=embedding_executable)
+    selected = {i for order in orders for i in order[:top_k]}
+    visible = excerpts(p for i, p in enumerate(passages) if i in selected)
+    blocks = [b for b in doc.blocks if b.block_id in visible]
+    view = doc.model_copy(update={"blocks": blocks})
+    # Provider-independent estimate. Compare both prompts with the same fixed
+    # instructions and response schema; provider usage is recorded separately.
+    fixed = len(_system_instruction(spec)) + len(json.dumps(_response_schema(), separators=(",", ":")))
+    ratio = (fixed + len(build_payload(view, visible))) / (fixed + len(build_payload(doc, all_visible)))
+    direct_reason = None
+    if not blocks:
+        direct_reason = "no lexical candidates"
+    elif len(blocks) >= full_ratio * len(doc.blocks):
+        direct_reason = "candidate block count reached threshold"
+    elif ratio >= full_ratio:
+        direct_reason = "estimated request length reached threshold"
+
+    if direct_reason:
+        out = run(doc, "full", all_visible)
+        if not blocks:
+            out.context_fallback_reason = direct_reason  # existing cache convention
+    else:
+        out = run(view, context_mode, visible)
+        retry = _context_retry_reason(out, spec)
+        if retry:
+            reduced = ReducedContextReview(**out.model_dump(include=set(ReducedContextReview.model_fields)))
+            out = run(doc, "full", all_visible)
+            out.reduced_review = reduced
+            out.context_fallback_reason = retry
+    out.context_mode = context_mode
+    out.context_top_k = top_k
+    out.context_full_ratio = full_ratio
+    out.candidate_block_count = len(blocks)
+    out.document_block_count = len(doc.blocks)
+    out.estimated_request_ratio = ratio
+    out.direct_full_reason = direct_reason
+    return out
+
+def _context_retry_reason(out: LocateOutput, spec: TaskSpec) -> str | None:
+    if not out.screening.include:
+        return "screened out with reduced context"
+    if not out.regions or all(r.ambiguous for r in out.regions):
+        return "no unambiguous target region in reduced context"
+    if out.problems or any(m.citation is None for m in out.moderators) or (
+        out.sample_size is not None and out.sample_size.citation is None
+    ):
+        return "unresolved evidence in reduced context"
+    canonical = {name.casefold(): v.name for v in spec.target_variables for name in [v.name, *v.aliases]}
+    located = {r.variable_name for r in out.regions}
+    if any(canonical.get(v.casefold(), v) not in located for v in out.screening.target_variables_present):
+        return "reported target has no located region"
+    return None
+
+
+def _locate_once(doc, spec, model, client, profile, profile_name, context, calls, visible=None) -> LocateOutput:
     """Run Tier 1 + Tier 2 over an ingested SourceDoc.
 
     With no ``profile`` this keeps the original Gemini client behavior.  A
@@ -502,8 +639,21 @@ def locate(
     actual_response_mode = requested_response_mode
 
     system = _system_instruction(spec)
-    payload = build_payload(doc)
+    payload = build_payload(doc, visible)
     schema = _response_schema()
+    prompt_hash = _short_hash({"system": system, "payload": payload})
+
+    def record_response(response):
+        usage = getattr(response, "usage", None)
+        meta = getattr(response, "usage_metadata", None)
+        calls.append(LocateCall(
+            context=context, block_count=len(doc.blocks), prompt_hash=prompt_hash,
+            response_id=getattr(response, "id", None) or getattr(response, "response_id", None),
+            response_model=getattr(response, "model", None) or getattr(response, "model_version", None),
+            input_tokens=getattr(usage, "prompt_tokens", None) if usage else getattr(meta, "prompt_token_count", None),
+            output_tokens=getattr(usage, "completion_tokens", None) if usage else getattr(meta, "candidates_token_count", None),
+        ))
+
     if profile and profile.transport == "openai_compatible":
         parsed, actual_response_mode = _openai_locator_call(
             profile,
@@ -512,6 +662,7 @@ def locate(
             schema=schema,
             client=client,
             model=active_model,
+            record_response=record_response,
         )
         raw = LocatorResponse.model_validate(parsed)
     else:
@@ -541,6 +692,7 @@ def locate(
             contents=[payload],
             config=types.GenerateContentConfig(**config_kwargs),
         )
+        record_response(response)
         parsed = getattr(response, "parsed", None)
         raw = (
             LocatorResponse.model_validate(parsed)
@@ -553,7 +705,7 @@ def locate(
         raw,
         doc.doc_id,
         allowed_variables={
-            name.casefold(): name
+            name.casefold(): tv.name
             for tv in spec.target_variables
             for name in [tv.name, *tv.aliases]
         },
@@ -580,6 +732,9 @@ def locate(
         task_stamp=spec.cache_stamp,
         analysis_family=spec.analysis_family,
         record_covariates=spec.record_covariates,
+        identity_fields=spec.identity_fields or get_family(spec.analysis_family).identity_fields,
+        source_policy=spec.source_policy,
+        schema_version=LOCATE_SCHEMA_VERSION,
         source_sha256=doc.source_sha256,
         profile=profile_name,
         provider=provider,
@@ -587,7 +742,8 @@ def locate(
         endpoint=endpoint,
         response_mode=actual_response_mode,
         schema_hash=_short_hash(schema),
-        prompt_hash=_short_hash({"system": system, "payload": payload}),
+        prompt_hash=prompt_hash,
+        locate_calls=calls,
     )
 
 
@@ -626,7 +782,90 @@ def _parse_json_response(text: str) -> LocatorResponse:
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\s*```$", "", cleaned)
-    return LocatorResponse.model_validate_json(cleaned)
+    payload = json.loads(cleaned)
+    if not isinstance(payload, dict):
+        raise ValueError("compatible locator returned a JSON value instead of an object")
+
+    # Some compatible models preserve the semantic shape but rename a field or
+    # wrap screening metadata in a nested object. Normalize only those transport
+    # aliases before the strict Pydantic contract runs; block IDs and all other
+    # locator fields still go through the normal validation path.
+    screening = payload.get("screening")
+    if isinstance(screening, dict):
+        decision = screening.get("decision")
+        if "include" not in payload and isinstance(decision, (bool, str)):
+            if isinstance(decision, bool):
+                payload["include"] = decision
+            else:
+                payload["include"] = decision.strip().casefold() in {
+                    "include",
+                    "included",
+                    "yes",
+                    "true",
+                }
+        if "reason" not in payload and screening.get("reason") is not None:
+            payload["reason"] = screening["reason"]
+    decision = payload.get("decision")
+    if "include" not in payload and isinstance(decision, (bool, str)):
+        if isinstance(decision, bool):
+            payload["include"] = decision
+        else:
+            payload["include"] = decision.strip().casefold() in {
+                "include",
+                "included",
+                "yes",
+                "true",
+            }
+    screen = payload.get("screen")
+    if isinstance(screen, dict):
+        if "include" not in payload and isinstance(screen.get("include"), bool):
+            payload["include"] = screen["include"]
+        if "reason" not in payload and screen.get("reason") is not None:
+            payload["reason"] = screen["reason"]
+        for field in ("target_variables_present", "moderators_present"):
+            if field not in payload and field in screen:
+                payload[field] = screen[field]
+    if "reason" not in payload:
+        for key in ("screen_notes", "exclusion_reason"):
+            if payload.get(key) is not None:
+                payload["reason"] = payload[key]
+                break
+    # DeepSeek-style locator responses call located regions
+    # ``target_variables`` and use ``variable_name`` inside each item. Convert
+    # that equivalent shape into the canonical response contract.
+    target_variables = payload.get("target_variables")
+    if isinstance(target_variables, list) and "regions" not in payload:
+        regions = []
+        present = []
+        candidate_structure = payload.get("candidate_structure")
+        for item in target_variables:
+            if not isinstance(item, dict):
+                continue
+            variable_name = item.get("variable_name") or item.get("name")
+            block_id = item.get("block_id")
+            if variable_name is None or block_id is None:
+                continue
+            present.append(variable_name)
+            region = {
+                "block_id": block_id,
+                "variable_name": variable_name,
+                "ambiguous": bool(item.get("ambiguous", False)),
+            }
+            if item.get("candidate_structure") is not None:
+                region["candidate_structure"] = item["candidate_structure"]
+            elif candidate_structure is not None:
+                region["candidate_structure"] = candidate_structure
+            regions.append(region)
+        payload["regions"] = regions
+        payload.setdefault("target_variables_present", present)
+    moderators = payload.get("moderators")
+    if isinstance(moderators, list):
+        for moderator in moderators:
+            if isinstance(moderator, dict) and "field" not in moderator:
+                alias = moderator.get("moderator") or moderator.get("name")
+                if alias is not None:
+                    moderator["field"] = alias
+    return LocatorResponse.model_validate(payload)
 
 
 def _openai_locator_call(
@@ -637,6 +876,7 @@ def _openai_locator_call(
     schema: dict[str, Any],
     client=None,
     model: str | None,
+    record_response,
 ) -> tuple[LocatorResponse, str]:
     """Call an OpenAI-compatible endpoint and validate its structured output.
 
@@ -679,8 +919,10 @@ def _openai_locator_call(
             }
         else:
             request["response_format"] = {"type": "json_object"}
+            request["messages"][0]["content"] += "\nUse this JSON schema:\n" + json.dumps(schema, separators=(",", ":"))
         try:
             response = client.chat.completions.create(**request)
+            record_response(response)
             return _parse_json_response(_response_text(response)), mode
         except Exception as exc:
             last_error = exc

@@ -1,0 +1,103 @@
+{
+  "papers": 12,
+  "reader_calls": 24,
+  "panels": {
+    "fixed": {
+      "questions": 30,
+      "bm25_reader": 30,
+      "bm25_top10": 30,
+      "hybrid_reader": 29,
+      "hybrid_top10": 29
+    },
+    "anchors": {
+      "questions": 20,
+      "bm25_reader": 9,
+      "bm25_top10": 14,
+      "hybrid_reader": 6,
+      "hybrid_top10": 11
+    },
+    "paraphrase": {
+      "questions": 10,
+      "bm25_reader": 8,
+      "bm25_top10": 8,
+      "hybrid_reader": 7,
+      "hybrid_top10": 7
+    },
+    "negative": {
+      "questions": 6,
+      "bm25_reader": 6,
+      "bm25_top10": 0,
+      "hybrid_reader": 6,
+      "hybrid_top10": 0
+    },
+    "known": {
+      "questions": 2,
+      "bm25_reader": 1,
+      "bm25_top10": 1,
+      "hybrid_reader": 0,
+      "hybrid_top10": 0
+    }
+  },
+  "different_top10": [
+    {
+      "paper": "P1",
+      "panel": "anchors",
+      "id": "pH",
+      "ranks": [
+        4,
+        25
+      ]
+    },
+    {
+      "paper": "P5",
+      "panel": "known",
+      "id": "SWC",
+      "ranks": [
+        5,
+        32
+      ]
+    },
+    {
+      "paper": "P7",
+      "panel": "anchors",
+      "id": "BD",
+      "ranks": [
+        2,
+        11
+      ]
+    },
+    {
+      "paper": "P7",
+      "panel": "anchors",
+      "id": "pH",
+      "ranks": [
+        7,
+        16
+      ]
+    },
+    {
+      "paper": "P12",
+      "panel": "fixed",
+      "id": "C",
+      "ranks": [
+        3,
+        19
+      ]
+    },
+    {
+      "paper": "P12",
+      "panel": "paraphrase",
+      "id": "S",
+      "ranks": [
+        5,
+        17
+      ]
+    }
+  ],
+  "hybrid_exclusive_reference_passages": [],
+  "unequal_candidate_counts": 10,
+  "hits_at_equal_candidate_counts": {
+    "bm25": 53,
+    "hybrid": 47
+  }
+}

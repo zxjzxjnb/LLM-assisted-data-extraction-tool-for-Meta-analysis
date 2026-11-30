@@ -1,0 +1,65 @@
+{
+  "paper_sha256": "cf67b1f8f198d13272343c5d1dd27f6d6708f50664284bb14e593238cf238ea1",
+  "page": 3,
+  "source_block": "p3.b8",
+  "passage": "Table 1 The geographical information and soil properties of four RR. pseudoacacia sites. Values are the means and standard errors\nColumns: Sites | Farmland | R. pseudoacacia (RP17yr) | R. pseudoacacia (RP27yr) | R. pseudoacacia (RP42yr)\nRow: SWC / % | 9.34 ± 0.741 | 14.32 ± 0. 981 | 15.38 ± 0.792 | 22.12 ± 1.212",
+  "arms": {
+    "bm25": {
+      "prompt_hash": "d5b8cbd929001b3f",
+      "queries_retrieving_row": [
+        "Soil Moisture content soil water content SWC",
+        "TP mg⋅kg−1",
+        "AvailP mg⋅kg−1",
+        "TN g⋅kg−1",
+        "SON g⋅kg−1",
+        "DON mg⋅kg−1",
+        "MBN mg⋅kg−1",
+        "0–45 (ppm) alkyl C (%)"
+      ]
+    },
+    "hybrid": {
+      "prompt_hash": "23b1242003526f5e",
+      "queries_retrieving_row": [
+        "NH4-N mg⋅kg−1",
+        "NO3-N mg⋅kg−1",
+        "TP mg⋅kg−1",
+        "AvailP mg⋅kg−1",
+        "SOC g⋅kg−1",
+        "TN g⋅kg−1",
+        "SON g⋅kg−1",
+        "C fraction 1 LCI g⋅kg−1",
+        "C fraction 2 LCII g⋅kg−1",
+        "C fraction 3 Recalcitrant carbon pool (RC) g⋅kg–1",
+        "DON mg⋅kg−1",
+        "C fraction 5 MBC mg⋅kg−1",
+        "MBN mg⋅kg−1",
+        "BG nmol⋅g−1⋅h−1 beta glucosidase BG",
+        "BX nmol⋅g−1⋅h−1 beta xylosidase BX",
+        "CBH nmol⋅g−1⋅h−1 cellobiohydrolase CBH",
+        "NAG nmol⋅g−1⋅h−1 N-acetyl-glucosaminidase NAG",
+        "Acid phosphtase nmol⋅g−1⋅h−1",
+        "LAP nmol⋅g−1⋅h−1",
+        "PER peroxidase nmol⋅g−1⋅h−1",
+        "POX phenol oxidase nmol⋅g−1⋅h−1",
+        "C fraction 6 POC mg⋅kg−1",
+        "POC_N mg⋅kg−1",
+        "C fraction 7 MAOC mg⋅kg−1",
+        "MAOC-N mg⋅kg−1",
+        "Light fraction C mg⋅kg−1",
+        "Light fraction N mg⋅kg−1",
+        "C fraction 8 EOC\\POXC\\LOC\\AC\\ROC mg⋅kg−1",
+        "0–45 (ppm) alkyl C (%)"
+      ]
+    },
+    "full": {
+      "prompt_hash": "8fb6d67de55ddf2a",
+      "queries_retrieving_row": []
+    }
+  },
+  "lexical_ablation": {
+    "prefix / Soil Moisture content": null,
+    "prefix / Soil Moisture content soil water content SWC": null,
+    "rows / Soil Moisture content": 61,
+    "rows / Soil Moisture content soil water content SWC": 5
+  }
+}

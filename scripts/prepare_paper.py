@@ -23,6 +23,8 @@ try:  # direct script execution and package-style test imports
 except ModuleNotFoundError:  # pragma: no cover - exercised by import-based callers
     from scripts._gt import ROOT, build_spec, load_env
 
+from metaextract.locate import DEFAULT_FULL_RATIO
+
 DEFAULT_TASKPACK = ROOT / "data" / "taskpacks" / "soil_C_fractions.yaml"
 
 
@@ -76,7 +78,8 @@ def _locate_with_profiles(locate, doc, spec, config, *, profile_name=None, fallb
             profile = _apply_overrides(profile, args)
         try:
             print(f"  profile {name}: {profile.transport}/{profile.model or '(default model)'}")
-            out = locate(doc, spec=spec, profile=profile, profile_name=name)
+            options = {"context_mode": args.context, "top_k": args.top_k, "embedding_executable": args.embedding_executable, "full_ratio": args.full_ratio} if args is not None else {}
+            out = locate(doc, spec=spec, profile=profile, profile_name=name, **options)
             if failures:
                 out.fallback_used = True
                 out.fallback_reasons = failures
@@ -130,11 +133,23 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--endpoint", "--base-url", dest="endpoint")
     parser.add_argument("--api-key-env")
     parser.add_argument("--response-mode", choices=["auto", "json_schema", "json_object"])
+    parser.add_argument("--context", choices=["full", "bm25", "hybrid"], default="full",
+                        help="Locator context (BM25 automatically retries inconclusive results on the full paper).")
+    parser.add_argument("--embedding-executable", help="Optional local sentence encoder for hybrid mode")
+    parser.add_argument("--top-k", type=int, default=10, help="Per-query retrieval passage limit")
+    parser.add_argument("--full-ratio", type=float, default=DEFAULT_FULL_RATIO,
+                        help="Go directly to full at this candidate-block or estimated request-length ratio (default 0.8).")
+    parser.add_argument("--output-root", type=Path, default=ROOT, help="Write cockpit caches under ROOT/data/cache")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.top_k < 1:
+        parser.error("--top-k must be positive")
+    if not 0 < args.full_ratio <= 1:
+        parser.error("--full-ratio must be in (0, 1]")
     load_env()
 
     from metaextract import cockpit_cache
@@ -179,10 +194,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: locator failed: {exc}", file=sys.stderr)
         return 1
 
-    cockpit_cache.save(ROOT, args.study, doc, out)
+    cockpit_cache.save(args.output_root, args.study, doc, out)
+    if out.direct_full_reason:
+        print(f"  direct full context: {out.direct_full_reason}")
+    elif out.context_fallback_reason:
+        print(f"  full-context fallback: {out.context_fallback_reason}")
+    for call in out.locate_calls:
+        print(f"  {call.context}: {call.block_count} blocks, {call.input_tokens} input tokens")
     fallback_note = " (fallback used)" if out.fallback_used else ""
     print(
-        f"cached -> data/cache/{args.study}.*.json | "
+        f"cached -> {args.output_root}/data/cache/{args.study}.*.json | "
         f"{len(out.regions)} located regions, {len(out.problems)} problems{fallback_note}"
     )
     return 0

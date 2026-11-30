@@ -1,0 +1,52 @@
+{
+  "request_sha256": "c570335a2570e808c04466c5174102d090f658f4f48ec2f7c22ed6f6c7ea8f18",
+  "response_id": "5da56fa0-9a17-4298-bbdf-38553fc24ce3",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 226,
+    "prompt_tokens": 1171,
+    "total_tokens": 1397,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 207,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 1043
+  },
+  "content": "{\"Q1\": null, \"Q2\": null, \"Q3\": null}",
+  "scores": [
+    {
+      "panel": "fixed",
+      "id": "A",
+      "answer": null,
+      "block": null,
+      "row": null,
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "B",
+      "answer": null,
+      "block": null,
+      "row": null,
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "C",
+      "answer": null,
+      "block": null,
+      "row": null,
+      "valid": true,
+      "correct": true
+    }
+  ]
+}

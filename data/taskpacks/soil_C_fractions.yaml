@@ -25,11 +25,13 @@ target_variables:
 - name: Sand
   aliases: []
 - name: BD
-  aliases: []
+  aliases: [bulk density, soil bulk density]
+  unit_hint: g/cm3
 - name: pH
-  aliases: []
+  aliases: [soil pH]
+  unit_hint: pH
 - name: Soil Moisture content
-  aliases: []
+  aliases: [soil water content, SWC]
 - name: NH4-N mg⋅kg−1
   aliases: []
 - name: NO3-N mg⋅kg−1
@@ -57,11 +59,14 @@ target_variables:
 - name: RSON
   aliases: []
 - name: C/N
-  aliases: []
+  aliases: [C:N, carbon nitrogen ratio]
+  unit_hint: ratio
 - name: C/N_POC
-  aliases: []
+  aliases: [C:N POC]
+  unit_hint: ratio
 - name: C/N_MAOC
-  aliases: []
+  aliases: [C:N MAOC]
+  unit_hint: ratio
 - name: C fraction 4 DOC OR WSOC
   aliases: []
 - name: DON mg⋅kg−1
@@ -73,13 +78,17 @@ target_variables:
 - name: MBN mg⋅kg−1
   aliases: []
 - name: BG nmol⋅g−1⋅h−1
-  aliases: []
+  aliases: [beta glucosidase, BG]
+  unit_hint: nmol/g/h
 - name: BX nmol⋅g−1⋅h−1
-  aliases: []
+  aliases: [beta xylosidase, BX]
+  unit_hint: nmol/g/h
 - name: CBH nmol⋅g−1⋅h−1
-  aliases: []
+  aliases: [cellobiohydrolase, CBH]
+  unit_hint: nmol/g/h
 - name: NAG nmol⋅g−1⋅h−1
-  aliases: []
+  aliases: [N-acetyl-glucosaminidase, NAG]
+  unit_hint: nmol/g/h
 - name: Acid phosphtase nmol⋅g−1⋅h−1
   aliases: []
 - name: LAP nmol⋅g−1⋅h−1

@@ -1,0 +1,79 @@
+{
+  "request_sha256": "01a1d9f309fb38912424f9331b6b8729370a9f5a3dd7c7b3a257958790b5576e",
+  "response_id": "13b9bf78-c1f9-4a73-af02-a31dbe22f0c3",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 771,
+    "prompt_tokens": 4423,
+    "total_tokens": 5194,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 733,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 4423
+  },
+  "content": "{\"Q1\":\"E4\",\"Q2\":\"E4\",\"Q3\":\"E4\",\"Q4\":\"E6\",\"Q5\":\"E5\",\"Q6\":\"E5\"}",
+  "scores": [
+    {
+      "panel": "fixed",
+      "id": "A",
+      "answer": "E4",
+      "block": "p3.b7",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "B",
+      "answer": "E4",
+      "block": "p4.b11",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "fixed",
+      "id": "C",
+      "answer": "E4",
+      "block": "p3.b2",
+      "row": "",
+      "valid": true,
+      "correct": true
+    },
+    {
+      "panel": "anchors",
+      "id": "T-GRSP total glomalin-related soil protein",
+      "answer": "E6",
+      "block": "p5.b2",
+      "row": "",
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "anchors",
+      "id": "EE-GRSP easily extractable glomalin-related soil protein",
+      "answer": "E5",
+      "block": "p5.b2",
+      "row": "",
+      "valid": true,
+      "correct": false
+    },
+    {
+      "panel": "paraphrase",
+      "id": "S",
+      "answer": "E5",
+      "block": "p3.b2",
+      "row": "",
+      "valid": true,
+      "correct": true
+    }
+  ]
+}

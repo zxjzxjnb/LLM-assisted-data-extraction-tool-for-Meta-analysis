@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Arm = Literal["control", "treatment", "shared"]
 
@@ -48,6 +48,7 @@ class AnalysisFamily(BaseModel):
     name: str
     label: str
     fields: list[RecordField]
+    identity_fields: list[str] = Field(default_factory=lambda: ["site", "experiment", "time"])
     # control x treatment auto-pairing (tabular.make_pairings) assumes mean/SD
     # columns, so it only applies to continuous designs. Other families fall back
     # to manual entry.
