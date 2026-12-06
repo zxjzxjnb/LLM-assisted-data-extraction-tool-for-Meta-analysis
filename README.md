@@ -6,17 +6,18 @@ checks each value against the PDF before adding it to a record.
 
 [Try the offline demo](#try-the-offline-demo) · [Evaluation status](#evaluation-status) · [中文指南](使用说明.md)
 
-<a href="docs/images/verification-cockpit.png">
-  <picture>
-    <source media="(max-width: 600px)" srcset="docs/images/evidence-detail.png">
-    <img src="docs/images/evidence-review.png" alt="MetaExtract highlights the means 12.4 and 18.7 in the selected soil carbon table row.">
-  </picture>
-</a>
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/evidence-detail.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/evidence-review.png">
+  <source media="(max-width: 600px)" srcset="docs/images/evidence-highlight-mobile.gif">
+  <img src="docs/images/evidence-highlight.gif" alt="A reviewer types 12.4 and presses Enter. A red box appears around 12.4 in the Bare soil column. Entering 18.7 adds a second box in the Revegetated column.">
+</picture>
 
-**Reading the screenshot.** The blue outline marks the selected row. The smaller red boxes mark
-the two means the reviewer entered, **12.4 g/kg** for bare soil and **18.7 g/kg** for revegetated
-soil. A match shows where the number appears. The reviewer still checks the group, units and
-study context. Select the image for the full cockpit.
+In this fictional study, the reviewer enters the bare-soil mean (**12.4 g/kg**), then the
+revegetated mean (**18.7 g/kg**). After each press of Enter, the matching number is outlined
+in the source table. The reviewer still checks the group, units and study context.
+
+[View the full cockpit screenshot](docs/images/verification-cockpit.png)
 
 ## Try the offline demo
 
