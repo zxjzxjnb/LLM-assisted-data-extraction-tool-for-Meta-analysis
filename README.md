@@ -17,7 +17,7 @@ In this fictional study, the reviewer enters the bare-soil mean (**12.4 g/kg**),
 revegetated mean (**18.7 g/kg**). After each press of Enter, the matching number is outlined
 in the source table. The reviewer still checks the group, units and study context.
 
-[View the full cockpit screenshot](docs/images/verification-cockpit.png)
+[See what happens when a value is missing](#when-a-value-is-missing) · [Full cockpit screenshot](docs/images/verification-cockpit.png)
 
 ## Try the offline demo
 
@@ -28,12 +28,28 @@ python -m pip install -e ".[app]"
 python -m streamlit run app/cockpit.py -- --demo
 ```
 
-Enter `18.7` under **Treatment mean** and press Enter. The matching number lights up in
-Table 1. Change it to `18.9` to see the warning that the value was not found on the page.
+Enter `12.4` under **Control mean**, then `18.7` under **Treatment mean**. Press Enter after
+each value to see its outline appear in Table 1.
 
 The demo uses a fictional one-page PDF with a preselected source row. It requires no API key.
 Its drafts stay in a temporary workspace for the browser session. For your own papers, see
 [installation](#installation) and [usage](#usage).
+
+### When a value is missing
+
+Change **Treatment mean** from `18.7` to `18.9` and press Enter. The form keeps the value
+you typed. In the source table, only the control mean (`12.4`) stays highlighted.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/mismatch-warning-mobile.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/mismatch-warning.png">
+  <source media="(max-width: 600px)" srcset="docs/images/mismatch-warning-mobile.gif">
+  <img src="docs/images/mismatch-warning.gif" alt="Changing the treatment mean from 18.7 to 18.9 leaves only 12.4 highlighted and shows a yellow warning. Restoring 18.7 clears the warning and brings back its outline.">
+</picture>
+
+The yellow warning reads **“Not found on page 1 (typo?): Xe”**. Here, `Xe` means *treatment
+mean*. Check the printed value and enter `18.7` again. After you press Enter, the warning
+clears and the outline returns.
 
 ## Why This Project Exists
 
