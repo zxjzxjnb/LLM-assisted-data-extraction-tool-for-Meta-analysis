@@ -6,22 +6,40 @@ checks each value against the PDF before adding it to a record.
 
 [Try the offline demo](#try-the-offline-demo) · [Evaluation status](#evaluation-status) · [中文指南](使用说明.md)
 
+## Can the locator find the row from a metric alone?
+
+We gave DeepSeek one target, **carbon concentration in the light particulate organic matter fraction**.
+MetaExtract parsed the full 13-page paper and sent numbered text excerpts from all 278 PDF blocks.
+The task supplied no table number, printed row label, target values or candidate list beyond the paper itself.
+
 <picture>
-  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/table3-review-mobile.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/table3-review.png">
-  <source media="(max-width: 600px)" srcset="docs/images/table3-review-mobile.gif">
-  <img src="docs/images/table3-review.gif" alt="The reviewer switches from C:N Ratio to C-Light (%) in a published table. The blue outline moves down one row. Entering 18.9 instead of the printed 18.7 raises a warning, while 19.5 stays marked. Restoring 18.7 clears the warning.">
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/ai-locator-mobile.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/ai-locator.png">
+  <source media="(max-width: 600px)" srcset="docs/images/ai-locator-mobile.gif">
+  <img src="docs/images/ai-locator.gif" alt="Replay of a real DeepSeek call. One metric produces two PDF block IDs. Selecting each opens its C-Light row with the column headers visible. On page 10, changing 18.7 to 18.9 removes its highlight and raises a warning.">
 </picture>
 
-Watch the blue outline move from **C:N Ratio** to **C-Light (%)**. Read across that row in the
-**0–10 cm** columns. The mean is **18.7%** for conservation agriculture (CA) and **19.5%** for
-conventional tillage. The red boxes mark the numbers found on the page.
+The model returned two block IDs in one call. MetaExtract looked up each ID’s page and coordinates
+in the PDF index and built **Located regions** from the reply. The GIF replays that saved reply
+and shows the actual cockpit. Blue outlines the selected block. Red marks numbers found on the page.
 
-Table from [Manzeke-Kangara et al. (2025), Table 3, p. 10](https://doi.org/10.3389/fsoil.2024.1481275),
+| Returned block | What the original column headers say |
+| --- | --- |
+| `p9.b11` · Table 2 | Under **Tillage effect**, CA is **17.6%** and Conventional is **18.7%**. |
+| `p10.b15` · Table 3 | At **0–10 cm**, CA is **18.7%** and Conventional is **19.5%**. |
+
+Both rows are labeled **C-Light (%)**. Finding `18.7` alone cannot tell you which group it belongs to.
+This run shows the locator found these two rows in one paper. A reviewer still needs to check
+the group and depth before recording a value.
+
+[Metric](src/metaextract/demo_assets/locator-run/metric.yaml) ·
+[Exact request body](src/metaextract/demo_assets/locator-run/request.json) ·
+[Original model reply](src/metaextract/demo_assets/locator-run/response.json) ·
+[Run details and fresh-run instructions](src/metaextract/demo_assets/locator-run/README.md)
+
+Tables from [Manzeke-Kangara et al. (2025)](https://doi.org/10.3389/fsoil.2024.1481275),
 *Frontiers in Soil Science*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The recording zooms in on seven original rows and the two shallow-depth means.
-[View the full page](src/metaextract/demo_assets/malawi-table3.pdf) ·
-[Full cockpit screenshot](docs/images/table3-cockpit.png) ·
+[Original PDF](src/metaextract/demo_assets/Malawi.pdf) · [Full cockpit screenshot](docs/images/ai-locator-cockpit.png) ·
 [Source and attribution](src/metaextract/demo_assets/SOURCE.md)
 
 ## Try the offline demo
@@ -33,19 +51,16 @@ python -m pip install -e ".[app]"
 python -m streamlit run app/cockpit.py -- --demo
 ```
 
-1. In **Located regions**, switch from **C:N Ratio** to **C-Light (%)**. The outline moves to the row between **C:N Ratio** and **Heavy POM (%)**.
-2. For the 0–10 cm comparison, enter **Conventional** as the control group and **CA** as the treatment group. Enter `19.5` under **Control mean** and `18.7` under **Treatment mean**. Press Enter after each value.
-
-The demo indexes three rows by their printed labels. Their positions come from the original
-PDF text blocks. Selecting a row and checking its numbers both work offline without an API key.
-Drafts last for the browser session. For your own papers, see [usage](#usage).
+1. Click **Show recorded reply**, then **Build Located regions**. This replays the saved response using the same block resolver as an online call. No API key is needed.
+2. Open **Page 9 · p9.b11** and **Page 10 · p10.b15**. Read the blue-outlined row against the headers on each page.
+3. On page 10, enter **Conventional** as the control group and **CA** as the treatment group. Enter `19.5` for **Control mean** and `18.7` for **Treatment mean**, pressing Enter after each value.
 
 ### When a value is missing
 
-Change the treatment mean to `18.9` and press Enter. The form keeps your entry and displays
-**“Not found on page 1 (typo?): Xe”**. Here, `Xe` means *treatment mean*, and page 1 of
-the excerpt is printed page 10 of the article. The control value `19.5` stays outlined.
-Restore `18.7` and press Enter to clear the warning and bring back its outline.
+Change the treatment mean to `18.9` and press Enter. The cockpit keeps your entry and displays
+**“Not found on page 10 (typo?): Xe”**. Here, `Xe` means *treatment mean*. Its red outline disappears
+while the control value `19.5` stays marked. Restore `18.7` and the warning clears.
+A page match checks whether a number occurs on that page. Check the row and column before accepting it.
 
 ## Why This Project Exists
 
@@ -484,5 +499,5 @@ faster, more inspectable, and easier to audit.
 
 ## License
 
-The code is licensed under the [MIT License](LICENSE). The published paper page and its
-reproductions in the demo media are [CC BY 4.0](src/metaextract/demo_assets/SOURCE.md).
+The code is licensed under the [MIT License](LICENSE). The bundled paper and its
+reproductions in the demo are [CC BY 4.0](src/metaextract/demo_assets/SOURCE.md).

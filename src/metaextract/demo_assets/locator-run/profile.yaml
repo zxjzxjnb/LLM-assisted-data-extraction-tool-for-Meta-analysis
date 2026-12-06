@@ -1,0 +1,9 @@
+active_profile: deepseek
+profiles:
+  deepseek:
+    transport: openai_compatible
+    endpoint: https://api.deepseek.com
+    model: deepseek-flash
+    response_mode: json_schema
+    api_key_env: DEEPSEEK_API_KEY
+    fallbacks: []

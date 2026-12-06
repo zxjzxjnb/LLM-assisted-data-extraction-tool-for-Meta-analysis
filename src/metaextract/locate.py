@@ -700,6 +700,20 @@ def _locate_once(doc, spec, model, client, profile, profile_name, context, calls
             else LocatorResponse.model_validate_json(response.text)
         )
 
+    out = resolve_locator_response(doc, spec, raw)
+    out.profile = profile_name
+    out.provider = provider
+    out.model = active_model
+    out.endpoint = endpoint
+    out.response_mode = actual_response_mode
+    out.schema_hash = _short_hash(schema)
+    out.prompt_hash = prompt_hash
+    out.locate_calls = calls
+    return out
+
+
+def resolve_locator_response(doc: SourceDoc, spec: TaskSpec, raw: LocatorResponse) -> LocateOutput:
+    """Validate a provider reply and attach geometry from the ingested paper."""
     regions, problems = resolve_regions(
         doc,
         raw,
@@ -736,14 +750,6 @@ def _locate_once(doc, spec, model, client, profile, profile_name, context, calls
         source_policy=spec.source_policy,
         schema_version=LOCATE_SCHEMA_VERSION,
         source_sha256=doc.source_sha256,
-        profile=profile_name,
-        provider=provider,
-        model=active_model,
-        endpoint=endpoint,
-        response_mode=actual_response_mode,
-        schema_hash=_short_hash(schema),
-        prompt_hash=prompt_hash,
-        locate_calls=calls,
     )
 
 

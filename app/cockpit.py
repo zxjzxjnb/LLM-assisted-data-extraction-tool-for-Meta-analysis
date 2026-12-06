@@ -106,7 +106,7 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
 
     entries = cockpit_cache.list_cache_entries(root)
     if not entries:
-        st.info("No prepared papers yet. Try the offline demo with Table 3 from a published soil study.")
+        st.info("No prepared papers yet. Try the offline replay of a published soil study.")
         st.code("streamlit run app/cockpit.py -- --demo", language="bash")
         st.caption("For your own paper, place P1.pdf in data/sample_papers/ and run "
                    "`python scripts/prepare_paper.py P1` with a configured locator.")
@@ -115,7 +115,7 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
     if demo:
         st.sidebar.caption(
             "[Manzeke-Kangara et al. (2025)](https://doi.org/10.3389/fsoil.2024.1481275) · "
-            "Table 3 · Article p. 10 (excerpt p. 1) · "
+            "Full paper · Recorded AI locator run · "
             "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). "
             "Offline demo. Changes last for this session."
         )
@@ -179,9 +179,10 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
         [r.variable_name for r in out.regions],
         screened_present=s.target_variables_present,
     )
-    missing_coverage = [row for row in coverage if row["status"] != "located"]
+    missing_coverage = [row for row in coverage if row["located_count"] == 0]
+    multi_region = any(row["located_count"] > 1 for row in coverage)
     with st.sidebar.expander(
-        f"Target coverage · {len(expected_variables) - len(missing_coverage)}/{len(expected_variables)} located",
+        f"Target coverage · {len(coverage) - len(missing_coverage)}/{len(coverage)} located",
         expanded=bool(missing_coverage),
     ):
         if coverage:
@@ -190,6 +191,8 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
                 hide_index=True,
                 width="stretch",
             )
+        if multi_region:
+            st.caption("Some targets occur in multiple regions. Check each comparison against its headers.")
         if missing_coverage:
             st.warning("Review every missing target before treating this paper as complete.")
     if out.problems:
@@ -218,7 +221,7 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
         # the verdict and the model's reason so it reads as "correctly skipped".
         st.info("No regions were located. Use the coverage table to identify missing targets, "
                 "then re-run location or add a manual region from the source document.")
-        missing_targets = [row["variable_name"] for row in coverage if row["status"] != "located"]
+        missing_targets = [row["variable_name"] for row in missing_coverage]
         paragraph_blocks = [b for b in doc.blocks if b.kind == "paragraph"]
         if missing_targets and paragraph_blocks:
             st.markdown("**Add a manually located target region**")
@@ -284,6 +287,9 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
                     st.session_state[region_key] = target
                     st.rerun()
 
+    if demo and len(out.target_variables) == 1:
+        region_nav.caption(f"Recorded reply · {out.model}")
+        labels = [f"Page {r.citation.page} · {r.citation.block_id}" for r in out.regions]
     idx = region_nav.radio(
         "Located regions", range(len(out.regions)),
         format_func=lambda i: labels[i], key=region_key,
@@ -863,13 +869,36 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
 
 
 def run_demo() -> None:
-    from metaextract.demo_paper import prepare_demo
+    from metaextract.demo_paper import load_capture, prepare_demo
 
-    # Each browser session owns its PDF, caches and drafts.
     if "demo_workspace" not in st.session_state:
+        spec, reply, receipt = load_capture()
+        st.title("From metric to source")
+        st.caption("Replay of a real provider call. Viewing this demo makes no API requests.")
+        with st.container(border=True, key="locator_replay"):
+            st.caption("01   /   LOCATOR REQUEST")
+            st.subheader(spec.variable_names[0])
+            st.write(f"Full paper · {receipt['input_pages']} pages · "
+                     f"{receipt['parsed_blocks']} addressable blocks")
+            st.caption(f"{receipt['model']} · Text excerpts from all blocks. "
+                       "No annotated rows, page hints or expected values.")
+            if not st.session_state.get("show_locator_reply"):
+                if st.button("Show recorded reply", type="primary"):
+                    st.session_state.show_locator_reply = True
+                    st.rerun()
+                return
+            st.divider()
+            st.caption("02   /   RECORDED REPLY")
+            st.write(f"The model proposed {len(reply.regions)} source blocks.")
+            st.code("\n".join(r.block_id for r in reply.regions), language=None)
+            st.caption("Resolve each returned ID against the original PDF block index "
+                       "to get its page and bounding box.")
+            if not st.button("Build Located regions", type="primary"):
+                return
         workspace = TemporaryDirectory(prefix="metaextract-demo-")
         prepare_demo(Path(workspace.name))
         st.session_state.demo_workspace = workspace
+        st.rerun()
     main(Path(st.session_state.demo_workspace.name), demo=True)
 
 
