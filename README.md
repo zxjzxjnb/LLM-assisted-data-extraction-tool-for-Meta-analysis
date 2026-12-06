@@ -7,17 +7,22 @@ checks each value against the PDF before adding it to a record.
 [Try the offline demo](#try-the-offline-demo) · [Evaluation status](#evaluation-status) · [中文指南](使用说明.md)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/evidence-detail.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/evidence-review.png">
-  <source media="(max-width: 600px)" srcset="docs/images/evidence-highlight-mobile.gif">
-  <img src="docs/images/evidence-highlight.gif" alt="A reviewer types 12.4 and presses Enter. A red box appears around 12.4 in the Bare soil column. Entering 18.7 adds a second box in the Revegetated column.">
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/table3-review-mobile.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/table3-review.png">
+  <source media="(max-width: 600px)" srcset="docs/images/table3-review-mobile.gif">
+  <img src="docs/images/table3-review.gif" alt="The reviewer switches from C:N Ratio to C-Light (%) in a published table. The blue outline moves down one row. Entering 18.9 instead of the printed 18.7 raises a warning, while 19.5 stays marked. Restoring 18.7 clears the warning.">
 </picture>
 
-In this fictional study, the reviewer enters the bare-soil mean (**12.4 g/kg**), then the
-revegetated mean (**18.7 g/kg**). After each press of Enter, the matching number is outlined
-in the source table. The reviewer still checks the group, units and study context.
+Watch the blue outline move from **C:N Ratio** to **C-Light (%)**. Read across that row in the
+**0–10 cm** columns. The mean is **18.7%** for conservation agriculture (CA) and **19.5%** for
+conventional tillage. The red boxes mark the numbers found on the page.
 
-[See what happens when a value is missing](#when-a-value-is-missing) · [Full cockpit screenshot](docs/images/verification-cockpit.png)
+Table from [Manzeke-Kangara et al. (2025), Table 3, p. 10](https://doi.org/10.3389/fsoil.2024.1481275),
+*Frontiers in Soil Science*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The recording zooms in on seven original rows and the two shallow-depth means.
+[View the full page](src/metaextract/demo_assets/malawi-table3.pdf) ·
+[Full cockpit screenshot](docs/images/table3-cockpit.png) ·
+[Source and attribution](src/metaextract/demo_assets/SOURCE.md)
 
 ## Try the offline demo
 
@@ -28,28 +33,19 @@ python -m pip install -e ".[app]"
 python -m streamlit run app/cockpit.py -- --demo
 ```
 
-Enter `12.4` under **Control mean**, then `18.7` under **Treatment mean**. Press Enter after
-each value to see its outline appear in Table 1.
+1. In **Located regions**, switch from **C:N Ratio** to **C-Light (%)**. The outline moves to the row between **C:N Ratio** and **Heavy POM (%)**.
+2. For the 0–10 cm comparison, enter **Conventional** as the control group and **CA** as the treatment group. Enter `19.5` under **Control mean** and `18.7` under **Treatment mean**. Press Enter after each value.
 
-The demo uses a fictional one-page PDF with a preselected source row. It requires no API key.
-Its drafts stay in a temporary workspace for the browser session. For your own papers, see
-[installation](#installation) and [usage](#usage).
+The demo indexes three rows by their printed labels. Their positions come from the original
+PDF text blocks. Selecting a row and checking its numbers both work offline without an API key.
+Drafts last for the browser session. For your own papers, see [usage](#usage).
 
 ### When a value is missing
 
-Change **Treatment mean** from `18.7` to `18.9` and press Enter. The form keeps the value
-you typed. In the source table, only the control mean (`12.4`) stays highlighted.
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/mismatch-warning-mobile.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/mismatch-warning.png">
-  <source media="(max-width: 600px)" srcset="docs/images/mismatch-warning-mobile.gif">
-  <img src="docs/images/mismatch-warning.gif" alt="Changing the treatment mean from 18.7 to 18.9 leaves only 12.4 highlighted and shows a yellow warning. Restoring 18.7 clears the warning and brings back its outline.">
-</picture>
-
-The yellow warning reads **“Not found on page 1 (typo?): Xe”**. Here, `Xe` means *treatment
-mean*. Check the printed value and enter `18.7` again. After you press Enter, the warning
-clears and the outline returns.
+Change the treatment mean to `18.9` and press Enter. The form keeps your entry and displays
+**“Not found on page 1 (typo?): Xe”**. Here, `Xe` means *treatment mean*, and page 1 of
+the excerpt is printed page 10 of the article. The control value `19.5` stays outlined.
+Restore `18.7` and press Enter to clear the warning and bring back its outline.
 
 ## Why This Project Exists
 
@@ -488,4 +484,5 @@ faster, more inspectable, and easier to audit.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The code is licensed under the [MIT License](LICENSE). The published paper page and its
+reproductions in the demo media are [CC BY 4.0](src/metaextract/demo_assets/SOURCE.md).

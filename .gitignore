@@ -209,6 +209,7 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 *.pdf
+!/src/metaextract/demo_assets/malawi-table3.pdf
 
 # Local app/cache artifacts
 .claude/

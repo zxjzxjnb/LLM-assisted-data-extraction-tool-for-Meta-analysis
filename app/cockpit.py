@@ -106,14 +106,19 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
 
     entries = cockpit_cache.list_cache_entries(root)
     if not entries:
-        st.info("No prepared papers yet. Try the offline demo with a fictional soil study.")
+        st.info("No prepared papers yet. Try the offline demo with Table 3 from a published soil study.")
         st.code("streamlit run app/cockpit.py -- --demo", language="bash")
         st.caption("For your own paper, place P1.pdf in data/sample_papers/ and run "
                    "`python scripts/prepare_paper.py P1` with a configured locator.")
         return
 
     if demo:
-        st.sidebar.caption("OFFLINE DEMO · Fictional study. Changes last for this session.")
+        st.sidebar.caption(
+            "[Manzeke-Kangara et al. (2025)](https://doi.org/10.3389/fsoil.2024.1481275) · "
+            "Table 3 · Article p. 10 (excerpt p. 1) · "
+            "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). "
+            "Offline demo. Changes last for this session."
+        )
     entry = st.sidebar.selectbox("Paper", entries, format_func=lambda e: e.label)
     region_nav = st.sidebar.container()
     study = entry.study
@@ -735,7 +740,8 @@ def main(root: Path = ROOT, *, demo: bool = False) -> None:
         else:
             outline = (region.citation.bbox.as_tuple(),)
             vals = tuple(b.as_tuple() for b in values_to_highlight)
-            png = _render(str(_pdf_path(root, study)), region.citation.page, outline, vals)
+            png = _render(str(_pdf_path(root, study)), region.citation.page, outline, vals,
+                          dpi=216 if demo else 135)
             st.image(png, width="stretch",
                      caption=f"page {region.citation.page} — blue: located block · red: entered values")
 
