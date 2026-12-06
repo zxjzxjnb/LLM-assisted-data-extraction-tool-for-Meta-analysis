@@ -1,20 +1,33 @@
-# LLM-assisted data extraction tool for Meta analysis
+# MetaExtract
 
-[![CI](https://github.com/zxjzxjnb/LLM-assisted-data-extraction-tool-for-Meta-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/zxjzxjnb/LLM-assisted-data-extraction-tool-for-Meta-analysis/actions/workflows/ci.yml)
+MetaExtract helps researchers collect treatment and control measurements for meta-analysis.
+AI locates candidate evidence in a paper. In the local **verification cockpit**, a reviewer
+checks each value against the PDF before adding it to a record.
 
-**Status: In Progress**
+[Try the offline demo](#try-the-offline-demo) · [Evaluation status](#evaluation-status) · [中文使用说明](使用说明.md)
 
-`metaextract` is a research prototype for testing whether AI-assisted workflows
-can reduce the manual transcription burden in soil and land-use-change
-meta-analysis. The project started as a one-shot PDF-to-CSV extractor, then
-shifted toward a more conservative human-in-the-loop verification workflow:
-AI helps screen papers, locate relevant evidence, and draft structured outputs;
-humans confirm the values that would enter a meta-analysis.
+[![MetaExtract showing a soil carbon table next to the review form. The means 12.4 and 18.7 entered on the right are outlined in the source row on the left.](docs/images/evidence-review.png)](docs/images/verification-cockpit.png)
 
-This repository is not presented as a finished automatic extraction system. The
-current codebase contains a working Python package, deterministic validation and
-geometry tests, cached paper-level experiments, and a local verification cockpit
-prototype. Larger-scale accuracy claims are still being evaluated.
+**Reading the screenshot.** The blue outline marks the selected row. The smaller red boxes mark
+the two means the reviewer entered, **12.4 g/kg** for bare soil and **18.7 g/kg** for revegetated
+soil. A match shows where the number appears. The reviewer still checks the group, units and
+study context. Select the image for the full cockpit.
+
+## Try the offline demo
+
+From a checkout of this repository, run the following in a Python 3.10+ environment.
+
+```bash
+python -m pip install -e ".[app]"
+python -m streamlit run app/cockpit.py -- --demo
+```
+
+Enter `18.7` under **Treatment mean** and press Enter. The matching number lights up in
+Table 1. Change it to `18.9` to see the warning that the value was not found on the page.
+
+The demo uses a fictional one-page PDF with a preselected source row. It requires no API key.
+Its drafts stay in a temporary workspace for the browser session. For your own papers, see
+[installation](#installation) and [usage](#usage).
 
 ## Why This Project Exists
 
@@ -34,7 +47,7 @@ full automation.
 
 ## Current Implementation
 
-The repository has two related layers.
+The repository includes a batch extractor, an interactive review cockpit and an optional agent.
 
 ### 1. Package and CLI baseline
 
@@ -142,7 +155,9 @@ honest account of what the grounding gate catches and what it does not.
 
 ## Evaluation Status
 
-Evaluation is ongoing and should be read conservatively.
+[![CI](https://github.com/zxjzxjnb/LLM-assisted-data-extraction-tool-for-Meta-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/zxjzxjnb/LLM-assisted-data-extraction-tool-for-Meta-analysis/actions/workflows/ci.yml)
+
+This is a research prototype. Evaluation on soil and land-use studies is ongoing.
 
 - Deterministic unit tests cover validation, location resolution, highlighting,
   sampling candidates, and table-geometry helpers.
@@ -263,6 +278,16 @@ Each profile controls `endpoint`, `model`, `api_key_env`, and `response_mode`
 profile with `fallbacks: []` run without switching models. Add profile names to
 `fallbacks` only when a model switch is explicitly wanted; the cache records the
 profile, endpoint, response mode, and fallback reasons used for that paper.
+
+### Paper-local retrieval for paper preparation
+
+Run `python scripts/prepare_paper.py P5 --context bm25` for keyword retrieval, or use `--context hybrid` to combine BM25 with local English sentence embeddings. The default is `full`. Use `--output-root PATH` to keep experimental caches under a separate `PATH/data/cache`.
+
+The locator detects contiguous table captions, single-line headers and aligned data rows from PDF word positions. A recognized row carries the printed column order, units, caption and original block ID. Other blocks retain the 320-character preview. Each metric (including aliases), moderator and applicable replicate-count query retrieves up to `--top-k 10` passages. The model sees the union in source order. Multiple rows from one table block share a citation to that block.
+
+Hybrid mode uses equal-weight reciprocal rank fusion (constant 60). The bundled encoder runs locally with Swift and Apple's revision 1 English sentence embedding on macOS. On another platform, pass `--embedding-executable PATH` to a compatible local encoder. It takes a JSON array of strings on stdin and writes one equal-length numeric JSON vector per line, in input order.
+
+If no candidates are available, or if selected blocks or estimated request length reach `--full-ratio` (default 0.8), the locator submits all block previews directly. An exclusion, ambiguous-only result, unresolved citation, or declared target without a region triggers a full-context recheck. The cache records the routing decision and provider-reported usage. For the paired experiment and the P5 source row, see [the 12-paper retrieval evaluation](eval/row_retrieval/README.md).
 
 ## Benchmark and Development Commands
 
@@ -442,13 +467,3 @@ faster, more inspectable, and easier to audit.
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-### Paper-local retrieval for paper preparation
-
-Run `python scripts/prepare_paper.py P5 --context bm25` for keyword retrieval, or use `--context hybrid` to combine BM25 with local English sentence embeddings. The default is `full`. Use `--output-root PATH` to keep experimental caches under a separate `PATH/data/cache`.
-
-The locator detects contiguous table captions, single-line headers and aligned data rows from PDF word positions. A recognized row carries the printed column order, units, caption and original block ID. Other blocks retain the 320-character preview. Each metric (including aliases), moderator and applicable replicate-count query retrieves up to `--top-k 10` passages. The model sees the union in source order. Multiple rows from one table block share a citation to that block.
-
-Hybrid mode uses equal-weight reciprocal rank fusion (constant 60). The bundled encoder runs locally with Swift and Apple's revision 1 English sentence embedding on macOS. On another platform, pass `--embedding-executable PATH` to a compatible local encoder. It takes a JSON array of strings on stdin and writes one equal-length numeric JSON vector per line, in input order.
-
-If no candidates are available, or if selected blocks or estimated request length reach `--full-ratio` (default 0.8), the locator submits all block previews directly. An exclusion, ambiguous-only result, unresolved citation, or declared target without a region triggers a full-context recheck. The cache records the routing decision and provider-reported usage. For the paired experiment and the P5 source row, see [the 12-paper retrieval evaluation](eval/row_retrieval/README.md).

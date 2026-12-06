@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 import streamlit as st
@@ -89,27 +90,35 @@ def _value_key(value: str) -> str:
     return hashlib.sha1(value.encode("utf-8")).hexdigest()[:8]
 
 
-def _pdf_path(study: str) -> Path:
-    return ROOT / "data" / "sample_papers" / f"{study}.pdf"
+def _pdf_path(root: Path, study: str) -> Path:
+    return root / "data" / "sample_papers" / f"{study}.pdf"
 
 
-def _agent_report_path(study: str) -> Path:
+def _agent_report_path(root: Path, study: str) -> Path:
     """The conventional hand-off file written by ``metaextract agent --report``."""
-    return ROOT / "data" / "outputs" / f"agent_run_{study}.json"
+    return root / "data" / "outputs" / f"agent_run_{study}.json"
 
 
-def main() -> None:
-    st.title("MetaExtract — verification cockpit")
+def main(root: Path = ROOT, *, demo: bool = False) -> None:
+    st.sidebar.subheader("MetaExtract")
+    st.title("Verification cockpit")
+    st.caption("Match each value to the source before adding it to a review record.")
 
-    entries = cockpit_cache.list_cache_entries(ROOT)
+    entries = cockpit_cache.list_cache_entries(root)
     if not entries:
-        st.warning("No cached papers. Run `python scripts/prepare_paper.py P1` first.")
+        st.info("No prepared papers yet. Try the offline demo with a fictional soil study.")
+        st.code("streamlit run app/cockpit.py -- --demo", language="bash")
+        st.caption("For your own paper, place P1.pdf in data/sample_papers/ and run "
+                   "`python scripts/prepare_paper.py P1` with a configured locator.")
         return
 
+    if demo:
+        st.sidebar.caption("OFFLINE DEMO · Fictional study. Changes last for this session.")
     entry = st.sidebar.selectbox("Paper", entries, format_func=lambda e: e.label)
+    region_nav = st.sidebar.container()
     study = entry.study
     try:
-        doc, out = cockpit_cache.load(ROOT, study, stamp=entry.stamp)
+        doc, out = cockpit_cache.load(root, study, stamp=entry.stamp)
     except cockpit_cache.CacheError as e:
         # A corrupt / outdated cache must not crash the page with a traceback — show
         # the one clear remedy (re-run prepare_paper) and stop this run cleanly.
@@ -134,7 +143,7 @@ def main() -> None:
     # metrics never mix (matches the extract cache's filename stamping).
     stamp = out.task_stamp
     scope = f"{study}_{stamp or 'legacy'}"
-    draft = reviewstore.load_draft(ROOT, study, stamp=stamp)
+    draft = reviewstore.load_draft(root, study, stamp=stamp)
     # A corrupt draft is quarantined and reported only on the run that finds it
     # (it's renamed aside after), so latch the warning in session_state to keep it
     # visible for the rest of the session instead of flashing once.
@@ -152,10 +161,11 @@ def main() -> None:
 
     # --- Tier 1 screening summary ---
     s = out.screening
-    st.sidebar.markdown(f"**Include:** {'✅' if s.include else '❌'}")
-    st.sidebar.markdown(f"**Variables found:** {len(s.target_variables_present)}")
-    st.sidebar.markdown(f"**Moderators:** {', '.join(s.moderators_present) or '—'}")
-    st.sidebar.caption(f"📐 Family: {family.label}")
+    with st.sidebar.expander("Screening details", expanded=not s.include):
+        st.write("Included" if s.include else "Excluded")
+        st.write(f"Variables found: {len(s.target_variables_present)}")
+        st.write(f"Moderators: {', '.join(s.moderators_present) or 'None'}")
+        st.caption(family.label)
     expected_variables = list(getattr(out, "target_variables", []) or [])
     if not expected_variables:
         expected_variables = list(s.target_variables_present)
@@ -192,7 +202,7 @@ def main() -> None:
         if not st.session_state[override_key]:
             st.info("The paper remains excluded until a reviewer overrides the decision.")
             reviewstore.save_draft(
-                ROOT, study, records, saved_mods, stamp=stamp,
+                root, study, records, saved_mods, stamp=stamp,
                 screening_override=False, coverage_status=coverage_status,
             )
             return
@@ -230,13 +240,13 @@ def main() -> None:
                     )
                 )
                 reviewstore.append_log(
-                    ROOT, study, "add_manual_region", variable_name=target,
+                    root, study, "add_manual_region", variable_name=target,
                     records_after=len(records), stamp=stamp,
                 )
-                cockpit_cache.save(ROOT, study, doc, out)
+                cockpit_cache.save(root, study, doc, out)
                 st.rerun()
         reviewstore.save_draft(
-            ROOT, study, records, saved_mods, stamp=stamp,
+            root, study, records, saved_mods, stamp=stamp,
             screening_override=st.session_state[override_key], coverage_status=coverage_status,
         )
         return
@@ -249,7 +259,7 @@ def main() -> None:
 
     # Agent flags are a hand-off, not an auto-acceptance path.  The reviewer gets
     # the reason and can jump directly to the cited region in this same cockpit.
-    report_path = _agent_report_path(study)
+    report_path = _agent_report_path(root, study)
     agent_queue = load_review_queue(report_path, study=study)
     if agent_queue.warning:
         st.sidebar.warning(f"🤖 {agent_queue.warning}")
@@ -269,7 +279,7 @@ def main() -> None:
                     st.session_state[region_key] = target
                     st.rerun()
 
-    idx = st.sidebar.radio(
+    idx = region_nav.radio(
         "Located regions", range(len(out.regions)),
         format_func=lambda i: labels[i], key=region_key,
     )
@@ -288,18 +298,17 @@ def main() -> None:
     bound_key = f"bound_mods_{scope}"
     if bound_key not in st.session_state:
         st.session_state[bound_key] = dict(saved_mods)
-    with st.expander(f"📋 Moderators (paper-level suggestions) — {len(mod_ai)} AI-suggested"):
+    with st.sidebar.expander(f"Paper moderators · {len(mod_ai)} suggested"):
         st.caption(
             "AI suggestions are shown for reference. Edit values if needed, then click "
             "Confirm and bind; opening this page alone does not bind them."
         )
         mod_values: dict[str, str] = {}
-        mcols = st.columns(3)
-        for i, f in enumerate(mod_fields):
+        for f in mod_fields:
             suggestion = mod_ai.get(f)
             if suggestion:
-                mcols[i % 3].caption(f"AI suggestion: {suggestion}")
-            mod_values[f] = mcols[i % 3].text_input(
+                st.caption(f"AI suggestion: {suggestion}")
+            mod_values[f] = st.text_input(
                 f,
                 value=st.session_state[bound_key].get(f, ""),
                 key=f"mod_{scope}_{f}",
@@ -309,10 +318,10 @@ def main() -> None:
                 k: v.strip() for k, v in mod_values.items() if v.strip()
             }
             reviewstore.append_log(
-                ROOT, study, "bind_moderators", records_after=len(records), stamp=stamp
+                root, study, "bind_moderators", records_after=len(records), stamp=stamp
             )
             reviewstore.save_draft(
-                ROOT,
+                root,
                 study,
                 records,
                 st.session_state[bound_key],
@@ -335,8 +344,8 @@ def main() -> None:
         if n_cands:
             pick = n_cands[0]
             if len(n_cands) > 1:
-                pi = st.selectbox(
-                    "🧪 Sample size n — pick the replicate count",
+                pi = st.sidebar.selectbox(
+                    "Sample size — pick the replicate count",
                     range(len(n_cands)),
                     format_func=lambda k: f"n={n_cands[k].value} · {n_cands[k].phrase[:60]}",
                     key=f"npick_{scope}",
@@ -357,11 +366,11 @@ def main() -> None:
                     "evidence_text": pick.evidence_text,
                 },
             }
-            st.caption(f"🧪 n = {pick.value} · source {pick.block_id} p{pick.page} — {pick.phrase}")
+            st.sidebar.caption(f"Sample size · n = {pick.value} · {pick.block_id} — {pick.phrase}")
         else:
-            st.caption("🧪 No sample-size statement found — enter n manually below.")
+            st.sidebar.caption("No sample-size statement found. Enter n in the record.")
 
-    left, right = st.columns([3, 2])
+    left, right = st.columns([1.15, 1], gap="large")
 
     # --- right: fill / assemble ---
     with right:
@@ -375,6 +384,9 @@ def main() -> None:
         if region.ambiguous:
             st.warning("Model marked this region ambiguous — verify it really holds this variable.")
 
+        # Reserve the top of the form for the fields being compared with the PDF.
+        # Populate it after any pairing or AI suggestions have been resolved.
+        manual = st.container() if region.citation.kind != "figure" else None
         values_to_highlight: list[BBox] = []
 
         # Per-record covariates (e.g. depth, fraction): filled here, exported as
@@ -531,7 +543,7 @@ def main() -> None:
                                 })
                             st.session_state[cand_key] = []
                             reviewstore.append_log(
-                                ROOT, study, "accept_pairings",
+                                root, study, "accept_pairings",
                                 variable_name=region.variable_name,
                                 records_after=len(records), detail=f"{len(cands)} pairings",
                                 stamp=stamp,
@@ -549,7 +561,10 @@ def main() -> None:
                     "Each value is checked against that span and the block before it pre-fills "
                     "below. Red = could not be grounded — don't trust it, verify by hand."
                 )
-                if st.button("Extract this region with AI", key=f"aiget_{scope}_{region.region_id}"):
+                if demo:
+                    st.caption("Live AI calls are disabled for this offline demo.")
+                if st.button("Extract this region with AI", key=f"aiget_{scope}_{region.region_id}",
+                             disabled=demo):
                     try:
                         from metaextract.extract import extract_region
 
@@ -562,7 +577,7 @@ def main() -> None:
                                 st.session_state[f"{s.role}_{scope}_{region.region_id}"] = str(s.value)
                                 grounded += 1
                         reviewstore.append_log(
-                            ROOT, study, "ai_extract",
+                            root, study, "ai_extract",
                             variable_name=region.variable_name, records_after=len(records),
                             detail=f"{grounded}/{len(slots)} grounded", stamp=stamp,
                         )
@@ -579,8 +594,7 @@ def main() -> None:
                             f"({', '.join(s['flags'])}) — verify manually"
                         )
 
-            st.markdown("**Manual entry** — works for any table layout (transposed, nested, …)")
-            c1, c2 = st.columns(2)
+            c1, c2 = manual.columns(2)
             ctrl = c1.text_input("Control group", key=f"ctrl_{scope}_{region.region_id}")
             trt = c2.text_input("Treatment group", key=f"trt_{scope}_{region.region_id}")
             entered = {}
@@ -594,11 +608,16 @@ def main() -> None:
                 for s in st.session_state.get(ai_key, [])
                 if s["grounding_verified"] and s["value"] is not None
             }
-            cols = st.columns(3)
-            for j, fld in enumerate(family.fields):
+            labels_by_role = {
+                "mean_c": "Control mean", "sd_c": "Control SD / SE", "n_c": "Control n",
+                "mean_t": "Treatment mean", "sd_t": "Treatment SD / SE", "n_t": "Treatment n",
+            }
+            arm_columns = {"control": c1, "treatment": c2, "shared": manual}
+            for fld in family.fields:
                 dflt = default_n if fld.is_n else ""
-                v = cols[j % 3].text_input(
-                    fld.label, value=dflt, key=f"{fld.role}_{scope}_{region.region_id}"
+                v = arm_columns[fld.arm].text_input(
+                    labels_by_role.get(fld.role, fld.label), value=dflt,
+                    key=f"{fld.role}_{scope}_{region.region_id}"
                 )
                 entered[fld.role] = v
                 # highlight table values in the source; n-style values come from the
@@ -634,7 +653,7 @@ def main() -> None:
                                 ),
                                 0,
                             )
-                            choice = st.selectbox(
+                            choice = manual.selectbox(
                                 f"Evidence for {fld.label} ({len(hits)} matches)",
                                 range(len(hits)),
                                 index=preferred,
@@ -651,7 +670,7 @@ def main() -> None:
                             )
                         else:
                             unmatched.append(fld.label)
-            u1, u2 = st.columns(2)
+            u1, u2 = manual.columns(2)
             unit = u1.text_input("Unit", key=f"unit_{scope}_{region.region_id}")
             # Dispersion (SD vs SE) only means something for families with an SD field.
             has_sd = any(f.role.startswith("sd") for f in family.fields)
@@ -675,7 +694,7 @@ def main() -> None:
             if n_source:
                 pair["evidence"] = {**field_evidence, **n_source}
             if unmatched:
-                st.warning(f"Not found on page {region.citation.page} (typo?): {', '.join(unmatched)}")
+                manual.warning(f"Not found on page {region.citation.page} (typo?): {', '.join(unmatched)}")
 
             if cands:  # candidate pairings take over the highlight
                 values_to_highlight = [bb for r in cands for bb in r["_bboxes"]]
@@ -694,7 +713,7 @@ def main() -> None:
             new_record["review_status"] = "needs_review" if record_flags else "ready"
             records.append(new_record)
             reviewstore.append_log(
-                ROOT, study, "add_record",
+                root, study, "add_record",
                 variable_name=region.variable_name, records_after=len(records),
                 stamp=stamp,
             )
@@ -707,14 +726,16 @@ def main() -> None:
 
     # --- left: PDF with evidence highlighted ---
     with left:
+        st.subheader("Source page")
+        st.caption(f"{study} · Page {region.citation.page} of {doc.n_pages}")
         if region.citation.kind == "figure":
-            png = _render_crop(str(_pdf_path(study)), region.citation.page, region.citation.bbox.as_tuple())
+            png = _render_crop(str(_pdf_path(root, study)), region.citation.page, region.citation.bbox.as_tuple())
             st.image(png, width="stretch",
                      caption=f"page {region.citation.page} — figure region (digitize values from here)")
         else:
             outline = (region.citation.bbox.as_tuple(),)
             vals = tuple(b.as_tuple() for b in values_to_highlight)
-            png = _render(str(_pdf_path(study)), region.citation.page, outline, vals)
+            png = _render(str(_pdf_path(root, study)), region.citation.page, outline, vals)
             st.image(png, width="stretch",
                      caption=f"page {region.citation.page} — blue: located block · red: entered values")
 
@@ -771,7 +792,7 @@ def main() -> None:
                         )
                     )
                     reviewstore.append_log(
-                        ROOT,
+                        root,
                         study,
                         "bind_record_moderators",
                         variable_name=record.get("variable_name", ""),
@@ -792,7 +813,7 @@ def main() -> None:
         if bcol.button("🗑 Remove", key=f"remove_{scope}"):
             removed = records.pop(del_i)
             reviewstore.append_log(
-                ROOT, study, "delete_record",
+                root, study, "delete_record",
                 variable_name=removed.get("variable_name", ""), records_after=len(records),
                 stamp=stamp,
             )
@@ -823,7 +844,7 @@ def main() -> None:
     # Autosave the draft on every run so work survives refresh / restart. Mutating
     # actions rerun before reaching here; the *following* run persists the new state.
     saved_at = reviewstore.save_draft(
-        ROOT,
+        root,
         study,
         records,
         bound,
@@ -832,8 +853,22 @@ def main() -> None:
         coverage_status=coverage_status,
     )
     st.sidebar.caption(f"💾 Auto-saved · {len(records)} record(s) · {saved_at}")
-    st.sidebar.caption(f"Draft: {reviewstore.draft_path(ROOT, study, stamp).name}")
+    st.sidebar.caption(f"Draft: {reviewstore.draft_path(root, study, stamp).name}")
+
+
+def run_demo() -> None:
+    from metaextract.demo_paper import prepare_demo
+
+    # Each browser session owns its PDF, caches and drafts.
+    if "demo_workspace" not in st.session_state:
+        workspace = TemporaryDirectory(prefix="metaextract-demo-")
+        prepare_demo(Path(workspace.name))
+        st.session_state.demo_workspace = workspace
+    main(Path(st.session_state.demo_workspace.name), demo=True)
 
 
 if __name__ == "__main__":
-    main()
+    if "--demo" in sys.argv[1:]:
+        run_demo()
+    else:
+        main()
