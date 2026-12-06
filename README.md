@@ -4,9 +4,14 @@ MetaExtract helps researchers collect treatment and control measurements for met
 AI locates candidate evidence in a paper. In the local **verification cockpit**, a reviewer
 checks each value against the PDF before adding it to a record.
 
-[Try the offline demo](#try-the-offline-demo) · [Evaluation status](#evaluation-status) · [中文使用说明](使用说明.md)
+[Try the offline demo](#try-the-offline-demo) · [Evaluation status](#evaluation-status) · [中文指南](使用说明.md)
 
-[![MetaExtract showing a soil carbon table next to the review form. The means 12.4 and 18.7 entered on the right are outlined in the source row on the left.](docs/images/evidence-review.png)](docs/images/verification-cockpit.png)
+<a href="docs/images/verification-cockpit.png">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/images/evidence-detail.png">
+    <img src="docs/images/evidence-review.png" alt="MetaExtract highlights the means 12.4 and 18.7 in the selected soil carbon table row.">
+  </picture>
+</a>
 
 **Reading the screenshot.** The blue outline marks the selected row. The smaller red boxes mark
 the two means the reviewer entered, **12.4 g/kg** for bare soil and **18.7 g/kg** for revegetated
